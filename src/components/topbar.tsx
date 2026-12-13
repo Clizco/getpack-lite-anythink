@@ -30,7 +30,7 @@ export function Topbar({ title, menuOpen, session, onToggleMenu, onSignIn, onSig
         <strong>{title}</strong>
       </div>
       <div className="top-actions">
-        {session && (
+        {session && !canSignIn && (
           <span className="access-pill">{session.operator ? "Operator" : "Read-only"}</span>
         )}
         <button

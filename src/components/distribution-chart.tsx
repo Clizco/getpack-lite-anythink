@@ -1,4 +1,4 @@
-import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, XAxis } from "recharts";
+import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import type { Summary } from "@/lib/shipments";
 
 /** Values are printed on the bars, so there is no need for a value axis, legend or tooltip. */
@@ -21,6 +21,7 @@ export function DistributionChart({ distribution }: Pick<Summary, "distribution"
             tickLine={false}
             tick={{ fontSize: 13, fill: "var(--muted)" }}
           />
+          <YAxis hide domain={[0, "dataMax"]} />
           <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false}>
             {distribution.map((entry) => (
               <Cell key={entry.status} fill={`var(--status-${entry.status})`} />

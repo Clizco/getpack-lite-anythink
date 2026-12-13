@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Runs the built app against the real Anythink project configured in .env.local.
  *
  * Every write is checked twice: through a fresh page load, and by reading the record straight from
- * Anythink without going through this app. The API key has no delete permission on purpose, so the
+ * Anythink without going through this app. The API key should have no delete permission, so the
  * suite reuses one reserved, clearly fictional record instead of leaving new ones behind.
  */
 process.loadEnvFile(".env.local");
@@ -104,11 +104,12 @@ test("persists a status change and leaves other fields alone", async ({ page }) 
   expect(after.updated_at > before.updated_at).toBe(true);
 });
 
-test("the key cannot delete records", async () => {
-  const { id } = await readFromAnythink();
+test("the key has no delete permission", async () => {
+  // Anythink answers 204 when a key may delete, even if the record does not exist, and 403 when it
+  // may not. An id that cannot exist makes this safe to run with an over-privileged key.
   const response = await fetch(
-    `${ANYTHINK_API_ORIGIN}/org/${ANYTHINK_PROJECT_ID}/entities/shipments/items/${id}`,
+    `${ANYTHINK_API_ORIGIN}/org/${ANYTHINK_PROJECT_ID}/entities/shipments/items/2147483647`,
     { method: "DELETE", headers: { "x-api-key": ANYTHINK_API_KEY } },
   );
-  expect(response.status).toBe(403);
+  expect(response.status, "Use a key limited to shipments:read, create and update").toBe(403);
 });
