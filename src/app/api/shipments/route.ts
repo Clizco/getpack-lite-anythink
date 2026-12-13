@@ -1,5 +1,5 @@
 import { listShipments, createShipment } from "@/lib/server/anythink";
-import { errorResponse } from "@/lib/server/errors";
+import { errorResponse, readJson } from "@/lib/server/errors";
 import { requireOperator } from "@/lib/server/auth";
 import { querySchema, shipmentInput } from "@/lib/shipments";
 export async function GET(request: Request) {
@@ -13,7 +13,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     await requireOperator(request);
-    return Response.json(await createShipment(shipmentInput.parse(await request.json())), {
+    return Response.json(await createShipment(shipmentInput.parse(await readJson(request))), {
       status: 201,
     });
   } catch (e) {

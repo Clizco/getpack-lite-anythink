@@ -1,62 +1,81 @@
 import { z } from "zod";
 
 export const statuses = ["pending", "in_transit", "delivered", "cancelled"] as const;
+export type Status = (typeof statuses)[number];
 export const labels: Record<Status, string> = {
   pending: "Pending",
   in_transit: "In transit",
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
-export type Status = (typeof statuses)[number];
+export const isActive = (status: Status) => status === "pending" || status === "in_transit";
+
+const INVALID_DATE = "Enter a valid calendar date";
+/** A real `yyyy-MM-dd` day: the regex alone would accept 2026-02-30. */
 const calendarDate = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine(
-    (v) => !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v,
-    "Enter a valid calendar date",
-  );
+  .regex(/^\d{4}-\d{2}-\d{2}$/, INVALID_DATE)
+  .refine((value) => {
+    const date = new Date(value);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, INVALID_DATE);
+
+const text = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(min, `Enter at least ${min} characters`)
+    .max(max, `Use at most ${max} characters`);
+
+const hasAtMostTwoDecimals = (value: number) =>
+  Math.abs(value * 100 - Math.round(value * 100)) < 0.000001;
+
+/** What an operator can write. Shared by the form and the API routes. */
 export const shipmentInput = z
   .object({
-    tracking_number: z
-      .string()
-      .trim()
-      .min(3)
-      .max(40)
-      .regex(/^[A-Z0-9-]+$/, "Use uppercase letters, numbers and hyphens"),
-    customer_name: z.string().trim().min(2).max(100),
-    origin: z.string().trim().min(2).max(100),
-    destination: z.string().trim().min(2).max(100),
+    tracking_number: text(3, 40)
+      .toUpperCase()
+      .regex(/^[A-Z0-9-]+$/, "Use only letters, numbers and hyphens"),
+    customer_name: text(2, 100),
+    origin: text(2, 100),
+    destination: text(2, 100),
     status: z.enum(statuses),
     shipping_cost: z
-      .number()
-      .finite()
-      .min(0)
-      .max(1000000)
-      .refine(
-        (n) => Math.abs(n * 100 - Math.round(n * 100)) < 0.000001,
-        "Use at most two decimal places",
-      ),
+      .number("Enter a cost")
+      .min(0, "Cost cannot be negative")
+      .max(1_000_000, "Cost cannot exceed €1,000,000")
+      .refine(hasAtMostTwoDecimals, "Use at most two decimal places"),
     estimated_delivery: calendarDate,
-    notes: z.string().trim().max(2000).default(""),
+    notes: z.string().trim().max(2000, "Use at most 2000 characters").default(""),
   })
   .strict();
 export type ShipmentInput = z.infer<typeof shipmentInput>;
-export const shipmentSchema = shipmentInput
-  .extend({
-    id: z.number().int().positive(),
-    created_at: z.string().datetime({ offset: true }),
-    updated_at: z.string().datetime({ offset: true }),
-    estimated_delivery: z
-      .string()
-      .transform((v) => v.slice(0, 10))
-      .pipe(calendarDate),
-    notes: z
-      .string()
-      .nullable()
-      .transform((v) => v ?? ""),
-  })
-  .strip();
+
+export const statusInput = shipmentInput.pick({ status: true }).strict();
+
+/** A record as returned by Anythink, narrowed to the fields this app uses. */
+export const shipmentSchema = z.object({
+  id: z.number().int().positive(),
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }),
+  tracking_number: z.string(),
+  customer_name: z.string(),
+  origin: z.string(),
+  destination: z.string(),
+  status: z.enum(statuses),
+  shipping_cost: z.number(),
+  // Anythink returns `date` fields as a midnight timestamp.
+  estimated_delivery: z
+    .string()
+    .transform((value) => value.slice(0, 10))
+    .pipe(calendarDate),
+  notes: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? ""),
+});
 export type Shipment = z.infer<typeof shipmentSchema>;
+
 export const pageSchema = z.object({
   items: z.array(shipmentSchema),
   page: z.number().int(),
@@ -67,28 +86,42 @@ export const pageSchema = z.object({
   has_previous_page: z.boolean(),
 });
 export type ShipmentPage = z.infer<typeof pageSchema>;
+
 export const querySchema = z.object({
-  page: z.coerce.number().int().min(1).max(100000).default(1),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
   status: z.enum(statuses).optional(),
   search: z.string().trim().max(40).default(""),
 });
-export function summarize(items: Shipment[]) {
+export type ShipmentQuery = z.infer<typeof querySchema>;
+
+export const todayIso = () => new Date().toISOString().slice(0, 10);
+
+export const isOverdue = (
+  shipment: Pick<Shipment, "status" | "estimated_delivery">,
+  today = todayIso(),
+) => isActive(shipment.status) && shipment.estimated_delivery < today;
+
+export function summarize(items: Shipment[], today = todayIso()) {
   const distribution = statuses.map((status) => ({
     status,
     name: labels[status],
     count: items.filter((item) => item.status === status).length,
   }));
+  // Sum in cents: 0.1 + 0.2 must be 0.3.
+  const cents = items
+    .filter((item) => item.status !== "cancelled")
+    .reduce((sum, item) => sum + Math.round(item.shipping_cost * 100), 0);
+
   return {
     total: items.length,
-    active: items.filter((s) => s.status === "pending" || s.status === "in_transit").length,
-    delivered: distribution[2].count,
-    cost:
-      items
-        .filter((s) => s.status !== "cancelled")
-        .reduce((sum, s) => sum + Math.round(s.shipping_cost * 100), 0) / 100,
+    active: items.filter((item) => isActive(item.status)).length,
+    overdue: items.filter((item) => isOverdue(item, today)).length,
+    delivered: items.filter((item) => item.status === "delivered").length,
+    cost: cents / 100,
     distribution,
   };
 }
 export type Summary = ReturnType<typeof summarize>;
-export const money = (n: number) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" }).format(n);
+
+const euros = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" });
+export const money = (value: number) => euros.format(value);

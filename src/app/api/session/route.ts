@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { checkOrigin, clearSession, isOperator, safeEqual, setSession } from "@/lib/server/auth";
 import { getEnv } from "@/lib/server/env";
-import { AppError, errorResponse } from "@/lib/server/errors";
+import { AppError, errorResponse, readJson } from "@/lib/server/errors";
 export async function GET() {
   try {
     return Response.json({
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       throw new AppError(403, "READ_ONLY", "This deployment is read-only.");
     const { password } = z
       .object({ password: z.string().min(1).max(512) })
-      .parse(await request.json());
+      .parse(await readJson(request));
     if (!safeEqual(password, env.OPERATOR_PASSWORD!)) {
       await new Promise((r) => setTimeout(r, 800));
       throw new AppError(401, "INVALID_CREDENTIALS", "Incorrect operator password.");

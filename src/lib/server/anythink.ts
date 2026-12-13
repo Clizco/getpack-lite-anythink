@@ -8,6 +8,7 @@ import {
   summarize,
   type Shipment,
   type ShipmentInput,
+  type ShipmentQuery,
 } from "../shipments";
 
 export async function anythink<T>(
@@ -78,25 +79,27 @@ export async function anythink<T>(
   }
   throw new AppError(502, "UPSTREAM_UNAVAILABLE", "Anythink could not be reached.");
 }
+const PAGE_SIZE = 8;
 const root = "/entities/shipments/items";
-export function listShipments(
-  query: { page: number; search: string; status?: string },
-  pageSize = 8,
-) {
+
+export function listShipments(query: ShipmentQuery, pageSize = PAGE_SIZE) {
   const params = new URLSearchParams({
     page: String(query.page),
     pageSize: String(pageSize),
     sortBy: "id",
     sortDirection: "desc",
   });
-  if (query.search) params.set("tracking_number", `C:${query.search}`);
+  // Anythink reads a comma as "and another condition on this field", so never forward one.
+  const search = query.search.replaceAll(",", "");
+  if (search) params.set("tracking_number", `C:${search}`);
   if (query.status) params.set("status", query.status);
   return anythink(`${root}?${params}`, pageSchema);
 }
 export const getShipment = (id: number) => anythink(`${root}/${id}`, shipmentSchema);
 export const createShipment = (data: ShipmentInput) =>
   anythink(root, shipmentSchema, { method: "POST", body: JSON.stringify(data) });
-export async function updateShipment(id: number, data: ShipmentInput) {
+/** Anythink's PUT is partial: fields left out keep their value. It answers 204, so read back. */
+export async function updateShipment(id: number, data: Partial<ShipmentInput>) {
   await anythink(`${root}/${id}`, z.undefined(), { method: "PUT", body: JSON.stringify(data) });
   return getShipment(id);
 }

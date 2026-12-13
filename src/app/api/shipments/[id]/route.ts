@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { getShipment, updateShipment } from "@/lib/server/anythink";
-import { errorResponse } from "@/lib/server/errors";
+import { errorResponse, readJson } from "@/lib/server/errors";
 import { requireOperator } from "@/lib/server/auth";
-import { shipmentInput } from "@/lib/shipments";
+import { shipmentInput, statusInput, type ShipmentInput } from "@/lib/shipments";
+
 type Context = { params: Promise<{ id: string }> };
+
 const parseId = (id: string) => z.coerce.number().int().positive().safe().parse(id);
+
 export async function GET(_: Request, context: Context) {
   try {
     return Response.json(await getShipment(parseId((await context.params).id)));
@@ -12,16 +15,20 @@ export async function GET(_: Request, context: Context) {
     return errorResponse(e);
   }
 }
-export async function PUT(request: Request, context: Context) {
+
+async function update(
+  request: Request,
+  context: Context,
+  schema: z.ZodType<Partial<ShipmentInput>>,
+) {
   try {
     await requireOperator(request);
-    return Response.json(
-      await updateShipment(
-        parseId((await context.params).id),
-        shipmentInput.parse(await request.json()),
-      ),
-    );
+    const id = parseId((await context.params).id);
+    return Response.json(await updateShipment(id, schema.parse(await readJson(request))));
   } catch (e) {
     return errorResponse(e);
   }
 }
+
+export const PUT = (request: Request, context: Context) => update(request, context, shipmentInput);
+export const PATCH = (request: Request, context: Context) => update(request, context, statusInput);
