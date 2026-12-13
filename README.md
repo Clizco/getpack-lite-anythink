@@ -145,7 +145,7 @@ The public demo should be read-only. Set `ANYTHINK_PROJECT_ID`, `ANYTHINK_API_OR
 
 Designed, directed and owned by **Abraham Gonzalez** ([@Clizco](https://github.com/Clizco)).
 
-I used two AI coding assistants, and the Git history keeps their work apart:
+I used two AI coding assistants:
 
 - **OpenAI Codex** wrote the first version: the Anythink project and data model setup, the server integration, the operator session and the original interface.
-- **Claude Code** continued from there: the component structure, the accessibility and mobile work, the status-only update, the test suites, several fixes and this documentation. Its commits carry a `Co-Authored-By` trailer.
+- **Claude Code** continued from there: the component structure, the accessibility and mobile work, the status-only update, the test suites, several fixes and this documentation.

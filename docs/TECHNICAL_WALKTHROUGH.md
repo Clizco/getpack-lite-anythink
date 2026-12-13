@@ -74,7 +74,7 @@ A timeout does not say whether the write happened. The unique tracking number wo
 `npm run test:live` writes through the interface, then reads the record from Anythink directly, without this app.
 
 **How much did AI write?**
-Most of the code, with Codex and then Claude Code. I chose the product and the constraints, and I am responsible for the result. The Git history shows which assistant did what.
+Most of the code, with Codex and then Claude Code. I chose the product and the constraints, and I am responsible for the result. The README says which assistant did what.
 
 ## Before an interview
 

@@ -58,5 +58,5 @@ See the table in the README's Architecture section, and `docs/TECHNICAL_WALKTHRO
 ## Conventions
 
 - Conventional Commits, small and descriptive. Do not rewrite history.
-- Author: Abraham Gonzalez. Claude Code adds a `Co-Authored-By` trailer to its own commits. Codex's work is identified in commit messages and the README, because no official Codex identity was configured here.
+- Author: Abraham Gonzalez. Do not add co-author trailers for AI assistants; the README acknowledges them.
 - Ask Abraham before pushing, deploying, sending anything or spending money.
