@@ -112,6 +112,11 @@ export function summarize(items: Shipment[], today = todayIso()) {
     .filter((item) => item.status !== "cancelled")
     .reduce((sum, item) => sum + Math.round(item.shipping_cost * 100), 0);
 
+  const upcoming = items
+    .filter((item) => isActive(item.status))
+    .sort((a, b) => a.estimated_delivery.localeCompare(b.estimated_delivery) || a.id - b.id)
+    .slice(0, 4);
+
   return {
     total: items.length,
     active: items.filter((item) => isActive(item.status)).length,
@@ -119,9 +124,19 @@ export function summarize(items: Shipment[], today = todayIso()) {
     delivered: items.filter((item) => item.status === "delivered").length,
     cost: cents / 100,
     distribution,
+    upcoming,
   };
 }
 export type Summary = ReturnType<typeof summarize>;
 
 const euros = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" });
 export const money = (value: number) => euros.format(value);
+
+const shortDate = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+/** Formats a calendar day in UTC, so it never shifts with the visitor's time zone. */
+export const formatDay = (day: string) => shortDate.format(new Date(day));

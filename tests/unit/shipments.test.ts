@@ -92,6 +92,14 @@ describe("summarize", () => {
   it("counts only active shipments past their delivery date as overdue", () => {
     expect(summarize(items, "2026-12-13").overdue).toBe(1);
   });
+
+  it("lists the next active deliveries, earliest first, and at most four", () => {
+    const { upcoming } = summarize([...items].reverse(), "2026-12-13");
+    expect(upcoming.map((shipment) => shipment.id)).toEqual([1, 2]);
+
+    const many = Array.from({ length: 6 }, (_, i) => shipmentFixture({ id: i + 1 }));
+    expect(summarize(many).upcoming).toHaveLength(4);
+  });
 });
 
 it("formats money in euros", () => {
