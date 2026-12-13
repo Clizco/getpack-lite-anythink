@@ -6,7 +6,7 @@ _Last updated: 13 December 2026, by Claude Code._
 
 ## State
 
-The app is complete and works against the real Anythink project (`27533053`, free plan, region `uk01-lon`). Nothing has been pushed, deployed or sent.
+The app is complete and works against the real Anythink project (`27533053`, free plan, region `uk01-lon`). The code is public at https://github.com/Clizco/getpack-lite-anythink. Nothing has been deployed or sent.
 
 Last code commit when this was written: see `git log -1 -- src tests scripts`.
 
@@ -21,9 +21,8 @@ Last code commit when this was written: see `git log -1 -- src tests scripts`.
 ## Pending
 
 1. **Replace the local API key.** `getpack-lite-local-v3` has every permission. Create one with only `shipments:read`, `shipments:create` and `shipments:update`, run `scripts/configure.ps1 -ReplaceKey`, revoke v3, and run `npm run test:live`. All six tests should pass. Then update the results in the README.
-2. Create the GitHub repository and push (needs Abraham's approval).
-3. Deploy to Vercel in read-only mode with a separate `shipments:read` key (needs approval). See the README.
-4. Put the repository and demo links in the README and in the email draft (`drafts/`, ignored by Git), then send it.
+2. Deploy to Vercel in read-only mode with a separate `shipments:read` key (needs approval). See the README.
+3. Put the demo link in the README and in the email draft (`drafts/`, ignored by Git), then send it.
 
 ## Commands
 
