@@ -2,6 +2,8 @@
 
 A small logistics dashboard that uses [Anythink](https://anythink.cloud) as its real backend. It lists, creates and edits shipments, tracks their status, and shows what is overdue.
 
+**[Open the live demo](https://getpack-lite-anythink.vercel.app)** (read-only)
+
 I built it to learn Anythink by making something close to my own experience: I worked on Getpack, a parcel logistics product. This is an independent portfolio project, not an official Getpack or Anythink product, and every shipment in it is fictional.
 
 ![Overview in light mode](docs/screenshots/overview-light.png)
@@ -139,7 +141,7 @@ Automated accessibility checks find only some problems. I have not tested with a
 
 ## Deploying to Vercel
 
-The public demo should be read-only. Set `ANYTHINK_PROJECT_ID`, `ANYTHINK_API_ORIGIN`, `ANYTHINK_API_KEY` and `APP_READ_ONLY=true`, and leave the operator variables out. Use a separate key with only `shipments:read`, so that even a bug in this app could not change data. No other configuration is needed.
+The public demo should be read-only. Set `ANYTHINK_PROJECT_ID`, `ANYTHINK_API_ORIGIN`, `ANYTHINK_API_KEY` and `APP_READ_ONLY=true`, and leave the operator variables out. Use a separate key with only `shipments:read`, so that even a bug in this app could not change data. `vercel.json` runs the functions in London, next to the Anythink project.
 
 ## Authorship
 
